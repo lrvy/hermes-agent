@@ -153,3 +153,35 @@ async def test_container_session_refuses_host_rollback_on_every_surface(tmp_path
     assert resp["result"]["success"] is True
     assert (host_dir / "a.txt").read_text(encoding="utf-8") == "before\n"
     assert os.environ["TERMINAL_ENV"] == "local"
+
+
+def test_ssh_backend_task_leaves_host_store_untouched(tmp_path, monkeypatch, manager):
+    """An SSH-backed task's paths name the remote host: no host snapshot from the file or
+    destructive-terminal hooks, no host ledger entry, and /rollback answers with the
+    backend reason (the SSH counterpart of the container-backend contract)."""
+    from terminal_backends.workspace_paths import container_backend_for_task
+
+    host_dir = tmp_path / "workspace" / "project"
+    host_dir.mkdir(parents=True)
+    host_file = host_dir / "a.txt"
+    host_file.write_text("host content\n", encoding="utf-8")
+    path = str(host_file)
+    monkeypatch.setenv("TERMINAL_ENV", "ssh")
+
+    assert container_backend_for_task("ssh-task") == "ssh"
+    assert "ssh" in (manager.unsupported_backend_reason("ssh-task") or "")
+
+    agent = SimpleNamespace(
+        _checkpoint_mgr=manager, _turn_failed_file_mutations={}, _turn_file_mutation_paths=set(),
+        quiet_mode=True, tool_progress_callback=None, tool_start_callback=None, _touch_activity=lambda *_: None,
+    )
+
+    _ensure_file_checkpoint(agent, "write_file", {"path": path}, "ssh-task")
+    ref = _ToolCallRef("terminal", {"command": f"rm -rf {host_dir}"}, "ssh-task", "call-1", [])
+    _begin_tool_execution(agent, ref, None)
+    TurnExplainersMixin._record_file_mutation_result(
+        agent, "write_file", {"path": path, "content": "x"},
+        json.dumps({"bytes_written": 1, "resolved_path": path}), False, task_id="ssh-task",
+    )
+    assert manager.list_checkpoints(str(host_dir)) == []
+    assert not (get_hermes_home() / "checkpoints").exists()

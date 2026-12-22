@@ -144,7 +144,7 @@ class TurnExplainersMixin:
             mgr = getattr(self, "_checkpoint_mgr", None)
             if mgr is not None and getattr(mgr, "enabled", False):
                 from terminal_backends.workspace_paths import container_backend_for_task
-                if container_backend_for_task(task_id or "default") is None:  # container paths carry no host ledger entry
+                if container_backend_for_task(task_id or "default") is None:  # remote (container/SSH) paths carry no host ledger entry
                     for _p in landed_paths:
                         with suppress(Exception):
                             mgr.record_agent_write(_p)

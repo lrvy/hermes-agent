@@ -933,9 +933,10 @@ class CheckpointManager:
         backend = container_backend_for_task(task_id)
         if backend is None:
             return None
+        where = "the remote host" if backend == "ssh" else "the container"
         return (
             f"Checkpoints are not taken for terminal.backend={backend}: "
-            "file paths belong to the container, not this host."
+            f"file paths belong to {where}, not this host."
         )
 
     # ------------------------------------------------------------------

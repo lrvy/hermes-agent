@@ -110,7 +110,7 @@ def _ensure_file_checkpoint(agent, function_name: str, function_args: dict, effe
     from terminal_backends.workspace_paths import _resolve_path_for_task, container_backend_for_task
 
     if container_backend_for_task(effective_task_id or "default") is not None:
-        return  # container paths: nothing to checkpoint on the host
+        return  # remote paths (container/SSH): nothing to checkpoint on the host
 
     # Resolving an NT-namespace path is itself the NTLM-leak trigger; leave the
     # tool's raw-string guard to refuse it without a checkpoint stat.

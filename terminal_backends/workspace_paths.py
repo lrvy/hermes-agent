@@ -131,8 +131,17 @@ def _uses_container_paths(task_id: str = "default") -> bool:
 
 
 def container_backend_for_task(task_id: str = "default") -> str | None:
-    """The task's backend name when its file paths belong to a container, else None."""
-    return _terminal_env_type_for_task(task_id) if _uses_container_paths(task_id) else None
+    """The task's backend name when its file paths belong to another machine (a container
+    or an SSH host), else None.
+
+    SSH paths name the remote host's filesystem: the host checkpoint store cannot snapshot
+    or restore them, so the checkpoint hooks must skip them the same way they skip a
+    container's paths.
+    """
+    backend = _terminal_env_type_for_task(task_id)
+    if _uses_container_paths(task_id) or backend == "ssh":
+        return backend
+    return None
 
 
 def _normalize_without_host_deref(path: str | Path | PurePosixPath) -> PurePosixPath:
